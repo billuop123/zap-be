@@ -1,0 +1,94 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+generator client2 {
+  provider = "prisma-client-js"
+  output   = "../../hooks/generated/prisma"
+}
+
+generator client3 {
+  provider = "prisma-client-js"
+  output   = "../../processor/generated/prisma"
+}
+
+generator client4 {
+  provider = "prisma-client-js"
+  output   = "../../worker/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id       String @id @default(uuid())
+  email    String @unique
+  password String
+  zap      Zap[]
+}
+
+model Zap {
+  id        String   @id @default(uuid())
+  triggerId String
+  userId    String
+  trigger   Trigger?
+  actions   Action[]
+  user      User     @relation(references: [id], fields: [userId])
+  zapRuns   ZapRun[]
+}
+
+model Trigger {
+  id                 String           @id @default(uuid())
+  availableTriggerId String
+  zapId              String           @unique
+  metadata           Json
+  zap                Zap              @relation(fields: [zapId], references: [id])
+  type               AvailableTrigger @relation(fields: [availableTriggerId], references: [id])
+}
+
+model AvailableTrigger {
+  id          String    @id @default(uuid())
+  triggerName String
+  triggers    Trigger[]
+}
+
+model AvailableActions {
+  id      String   @id @default(uuid())
+  name    String
+  image   String
+  actions Action[]
+}
+
+model Action {
+  id                String           @id @default(uuid())
+  availableActionId String
+  zapId             String
+  sortingOrder      Int
+  metadata          Json
+  zap               Zap              @relation(references: [id], fields: [zapId])
+  type              AvailableActions @relation(fields: [availableActionId], references: [id])
+}
+
+model ZapRun {
+  id       String        @id @default(uuid())
+  userId   String
+  zapId    String
+  metadata Json
+  zap      Zap           @relation(fields: [zapId], references: [id])
+  ZapRun   ZapRunOutbox?
+}
+
+model ZapRunOutbox {
+  id     String @id @default(uuid())
+  zapId  String @unique
+  zapRun ZapRun @relation(fields: [zapId], references: [id])
+}
